@@ -1,10 +1,10 @@
-SUMMARY = "Nexcloud Server"
-HOMEPAGE = "http://www.nextcloud.com"
-LICENSE = "AGPLv3"
+SUMMARY = "Nextcloud Server"
+HOMEPAGE = "https://nextcloud.com/"
+LICENSE = "AGPL-3.0-only"
 
 NEXTCLOUD_DATA_DIR ?= "${localstatedir}/nextcloud/data"
 
-RDEPENDS_${PN} += "sqlite3 php php-cgi php-cli wget"
+RDEPENDS:${PN} += "sqlite3 php php-cgi php-cli wget"
 
 PACKAGECONFIG ?= "nginx"
 PACKAGECONFIG[apache] = ",,,apache2 php-modphp"
@@ -12,22 +12,25 @@ PACKAGECONFIG[nginx] = ",,,nginx php-fpm"
 
 LIC_FILES_CHKSUM = "file://COPYING;md5=73f1eb20517c55bf9493b7dd6e480788"
 
+# Nextcloud 34 is the newest branch that still supports PHP 8.2, which is
+# what scarthgap provides (meta-oe php 8.2.x). Nextcloud 35 requires PHP 8.3+.
 SRC_URI = "https://download.nextcloud.com/server/releases/${P}.tar.bz2 \
            file://config.php.in \
            file://apache.conf \
            file://nginx.conf \
 	"
-SRC_URI[sha256sum] = "a273e0151f68567f729d9a82a7e3f124ff0f0471aa17bae6bfd83c5362d84cd8"
+SRC_URI[sha256sum] = "1ecede06e7be89388c8c117eb2b7fe27a8b5171d2f5a57c6bc3247281a566389"
 
 S = "${WORKDIR}/${PN}"
 
 inherit allarch
 
-FILES_${PN} += "${localstatedir}/*"
+FILES:${PN} += "${localstatedir}/*"
 
 do_install() {
     install -d ${D}${localstatedir}/www/${BPN}
-    cp -R --no-dereference --preserve=mode,links -v * ${D}${localstatedir}/www/${BPN}/
+    # Copy the whole tree, including dotfiles such as .htaccess and .user.ini
+    cp -R --no-dereference --preserve=mode,links -v . ${D}${localstatedir}/www/${BPN}/
     # remove patches
     rm -rf ${D}${localstatedir}/www/${BPN}/patches
     # remove some bloat
@@ -49,7 +52,7 @@ do_install() {
     sed -i 's:$MACHINE:${MACHINE}:g' ${D}${sysconfdir}/nginx/sites-enabled/nextcloud.conf
 }
 
-pkg_postinst_ontarget_${PN} () {
+pkg_postinst_ontarget:${PN} () {
     # fix permissions
     chown -R daemon:daemon $D${localstatedir}/www/${BPN}
 
