@@ -1,0 +1,14 @@
+--- a/hardware/plugins/PluginProtocols.cpp
++++ b/hardware/plugins/PluginProtocols.cpp
+@@ -355,9 +355,9 @@ std::string Plugins::CPluginProtocolJSON::PythontoJSON(PyObject* pObj)
+                                 buf = PyUnicode_AsUTF8(pObj);
+                                 sJson += "\"";
+-                                sJson += Json::valueToQuotedString(buf, (size_t)len);
++                                sJson += Json::valueToQuotedString(buf);
+                                 sJson += "\"";
+                         } else if (PyByteArray_Check(pObj)) {
+                                 char* buf = PyByteArray_AsString(pObj);
+                                 sJson += "\"";
+-                                sJson += Json::valueToQuotedString(buf, (size_t)PyByteArray_Size(pObj));
++                                sJson += Json::valueToQuotedString(buf);
+                                 sJson += "\"";
