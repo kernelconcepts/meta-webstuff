@@ -1,0 +1,82 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          vacuula
+# Required-Start:    $local_fs $remote_fs $network $syslog
+# Required-Stop:     $local_fs $remote_fs $network $syslog
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Vacuula robot vacuum server
+### END INIT INFO
+
+# Starts Vacuula the same way build/lxc/lxc-setup.sh does: the schema is
+# applied with alembic first, then the server itself is started.
+#
+# The server binds 80 (VACUULA_PORT) and 443 (gen3, that port is hardcoded
+# upstream), so it has to run as root.
+
+DAEMON=/usr/bin/vacuula-server
+NAME=vacuula
+DESC="Vacuula server"
+INSTALL_DIR=/srv/vacuula
+PIDFILE=/var/run/${NAME}.pid
+
+test -x $DAEMON || exit 0
+
+set -e
+
+# source function library
+. /etc/init.d/functions
+
+start() {
+	# The log file is opened while the module is imported, so the data
+	# directory has to exist before the process starts.
+	mkdir -p ${INSTALL_DIR}/data
+
+	# Bring the schema up to date before the server opens the database.
+	cd ${INSTALL_DIR}
+	if [ -f /etc/vacuula.env ]; then
+		. /etc/vacuula.env
+	fi
+	PYTHONPATH=${INSTALL_DIR}/src python3 -m alembic upgrade head
+
+	echo -n "Starting $DESC: "
+	start-stop-daemon -S -m -p ${PIDFILE} -b --startas ${DAEMON}
+	echo "$NAME."
+}
+
+stop() {
+	echo -n "Stopping $DESC: "
+	start-stop-daemon -K -p ${PIDFILE} --oknodo || true
+	echo "$NAME."
+}
+
+case "$1" in
+    start)
+	start
+	;;
+    stop)
+	stop
+	;;
+    restart)
+	stop
+	start
+	;;
+    reload)
+	# The server reads its environment once at startup.
+	$0 restart
+	;;
+    status)
+	if [ -f ${PIDFILE} ] && kill -0 "$(cat ${PIDFILE})" 2>/dev/null; then
+		echo "$NAME is running (pid $(cat ${PIDFILE}))."
+		exit 0
+	fi
+	echo "$NAME is not running."
+	exit 3
+	;;
+    *)
+	echo "Usage: $0 {start|stop|restart|reload|status}"
+	exit 1
+	;;
+esac
+
+exit 0

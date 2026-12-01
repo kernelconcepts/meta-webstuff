@@ -1,0 +1,19 @@
+#!/bin/sh
+# Vacuula entry point.
+#
+# There is no virtualenv on the target: the Python dependencies come from the
+# distro packages and the application sources live below /srv/vacuula/src.
+# constants.py takes the data directory from sys.prefix's parent inside a venv
+# and from the working directory otherwise, so running from the install
+# directory yields the same /srv/vacuula/data paths upstream ends up with.
+
+INSTALL_DIR=/srv/vacuula
+
+if [ -f /etc/vacuula.env ]; then
+	. /etc/vacuula.env
+fi
+
+cd ${INSTALL_DIR} || exit 1
+export PYTHONPATH=${INSTALL_DIR}/src
+
+exec python3 -c "from vacuula_server import main; main()"
